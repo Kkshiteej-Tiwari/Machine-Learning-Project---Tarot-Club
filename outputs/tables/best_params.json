@@ -1,0 +1,26 @@
+{
+ "DecisionTree": {
+  "max_depth": 12,
+  "min_samples_leaf": 100
+ },
+ "RandomForest": {
+  "max_features": 0.6,
+  "min_samples_leaf": 10
+ },
+ "AdaBoostR2": {
+  "base_depth": 8,
+  "loss": "linear",
+  "n_estimators": 12,
+  "learning_rate": 0.1
+ },
+ "GradientBoosting": {
+  "max_depth": 3,
+  "learning_rate": 0.1,
+  "n_estimators": 192
+ },
+ "XGBoost": {
+  "max_depth": 8,
+  "learning_rate": 0.05,
+  "n_estimators": 178
+ }
+}

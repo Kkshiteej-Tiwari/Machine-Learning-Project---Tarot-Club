@@ -1,0 +1,11 @@
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.5
+xgboost>=2.1
+matplotlib>=3.9
+pyarrow>=16
+streamlit>=1.40
+requests>=2.31
+joblib>=1.4
+kagglehub>=0.3
+pytest>=8

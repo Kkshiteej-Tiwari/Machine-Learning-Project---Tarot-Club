@@ -1,0 +1,135 @@
+                                                                  rule pollutant    rows  observed  pct_of_observed
+0                                                      negative -> NaN     PM2.5       0   1941394            0.000
+1                                                      negative -> NaN      PM10       0   1469831            0.000
+2                                                      negative -> NaN        NO       0   2035372            0.000
+3                                                      negative -> NaN       NO2       0   2060110            0.000
+4                                                      negative -> NaN       NOx       0   2098275            0.000
+5                                                      negative -> NaN       NH3       0   1352465            0.000
+6                                                      negative -> NaN        CO       0   2089781            0.000
+7                                                      negative -> NaN       SO2       0   1846346            0.000
+8                                                      negative -> NaN        O3       0   1863110            0.000
+9                                                      negative -> NaN   Benzene       0   1727504            0.000
+10                                                     negative -> NaN   Toluene       0   1546717            0.000
+11                                                     negative -> NaN    Xylene       0    513979            0.000
+12                                             stuck run >= 6 h -> NaN     PM2.5    9248   1941394            0.476
+13                                             stuck run >= 6 h -> NaN      PM10    5515   1469831            0.375
+14  constant run >= 24 h (reported only, gases have coarse resolution)        NO    2151   2035372            0.106
+15  constant run >= 24 h (reported only, gases have coarse resolution)       NO2    4147   2060110            0.201
+16  constant run >= 24 h (reported only, gases have coarse resolution)       NOx  126113   2098275            6.010
+17  constant run >= 24 h (reported only, gases have coarse resolution)       NH3    2464   1352465            0.182
+18  constant run >= 24 h (reported only, gases have coarse resolution)        CO  151924   2089781            7.270
+19  constant run >= 24 h (reported only, gases have coarse resolution)       SO2    2226   1846346            0.121
+20  constant run >= 24 h (reported only, gases have coarse resolution)        O3    3566   1863110            0.191
+21  constant run >= 24 h (reported only, gases have coarse resolution)   Benzene  315013   1727504           18.235
+22  constant run >= 24 h (reported only, gases have coarse resolution)   Toluene  262026   1546717           16.941
+23  constant run >= 24 h (reported only, gases have coarse resolution)    Xylene  158974    513979           30.930
+24                          isolated uncorroborated PM2.5 spike -> NaN     PM2.5     427   1941394            0.022
+25               isolated spike candidates kept (corroborated by city)     PM2.5      75   1941394            0.004
+26                    value at analyser range 999-1000 (kept, flagged)     PM2.5     449   1941394            0.023
+27                    value at analyser range 999-1000 (kept, flagged)      PM10     301   1469831            0.020
+28                                 PM2.5 > 1.5 x PM10 (kept, reported)     PM2.5    2060   1941394            0.106
+none {
+ "eligible_station_issue_rows": 305796,
+ "n_model_features_engineered": 91,
+ "n_model_features_incl_train_fitted_climatology": 92,
+ "rows_by_split": {
+  "test": 123722,
+  "train": 108092,
+  "val": 73982
+ },
+ "rows_dropped_straddling_split_boundary": 424,
+ "stations": 107,
+ "cities": 26,
+ "stations_by_split": {
+  "test": 107,
+  "train": 72,
+  "val": 89
+ },
+ "issue_time_span": [
+  "2015-01-01 18:00:00",
+  "2020-06-30 00:00:00"
+ ],
+ "rows_by_year": {
+  "2015": 14502,
+  "2016": 15374,
+  "2017": 21409,
+  "2018": 81095,
+  "2019": 109676,
+  "2020": 63740
+ },
+ "next_day_calendar_mean_rows_issue_00IST": 76417,
+ "positive_rate_gt90": 0.29244986853981086,
+ "rubric_rows_ok": true,
+ "rubric_features_ok": true,
+ "daily_only_design_meets_100k": false
+}
+seasonal {
+ "eligible_station_issue_rows": 305796,
+ "n_model_features_engineered": 91,
+ "n_model_features_incl_train_fitted_climatology": 92,
+ "rows_by_split": {
+  "test": 123722,
+  "train": 108092,
+  "val": 73982
+ },
+ "rows_dropped_straddling_split_boundary": 424,
+ "stations": 107,
+ "cities": 26,
+ "stations_by_split": {
+  "test": 107,
+  "train": 72,
+  "val": 89
+ },
+ "issue_time_span": [
+  "2015-01-01 18:00:00",
+  "2020-06-30 00:00:00"
+ ],
+ "rows_by_year": {
+  "2015": 14502,
+  "2016": 15374,
+  "2017": 21409,
+  "2018": 81095,
+  "2019": 109676,
+  "2020": 63740
+ },
+ "next_day_calendar_mean_rows_issue_00IST": 76417,
+ "positive_rate_gt90": 0.29244986853981086,
+ "rubric_rows_ok": true,
+ "rubric_features_ok": true,
+ "daily_only_design_meets_100k": false
+}
+ffill {
+ "eligible_station_issue_rows": 305796,
+ "n_model_features_engineered": 91,
+ "n_model_features_incl_train_fitted_climatology": 92,
+ "rows_by_split": {
+  "test": 123722,
+  "train": 108092,
+  "val": 73982
+ },
+ "rows_dropped_straddling_split_boundary": 424,
+ "stations": 107,
+ "cities": 26,
+ "stations_by_split": {
+  "test": 107,
+  "train": 72,
+  "val": 89
+ },
+ "issue_time_span": [
+  "2015-01-01 18:00:00",
+  "2020-06-30 00:00:00"
+ ],
+ "rows_by_year": {
+  "2015": 14502,
+  "2016": 15374,
+  "2017": 21409,
+  "2018": 81095,
+  "2019": 109676,
+  "2020": 63740
+ },
+ "next_day_calendar_mean_rows_issue_00IST": 76417,
+ "positive_rate_gt90": 0.29244986853981086,
+ "rubric_rows_ok": true,
+ "rubric_features_ok": true,
+ "daily_only_design_meets_100k": false
+}

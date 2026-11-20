@@ -1,0 +1,61 @@
+17:37:02 grouped PI DecisionTree
+17:37:04 grouped PI RandomForest
+17:37:05 grouped PI AdaBoostR2
+17:37:07 grouped PI GradientBoosting
+17:37:08 grouped PI XGBoost
+17:37:09 feature PI DecisionTree
+17:37:15 feature PI RandomForest
+17:37:17 feature PI AdaBoostR2
+17:37:20 feature PI GradientBoosting
+17:37:22 feature PI XGBoost
+17:37:45 interpret done
+17:38:04 ablation Full feature set DecisionTree MAE=17.26
+17:38:56 ablation Full feature set RandomForest MAE=15.70
+17:39:53 ablation Full feature set AdaBoostR2 MAE=16.16
+17:44:56 ablation Full feature set GradientBoosting MAE=16.26
+17:45:01 ablation Full feature set XGBoost MAE=15.62
+17:45:10 ablation − PM2.5 history DecisionTree MAE=25.96
+17:45:45 ablation − PM2.5 history RandomForest MAE=23.00
+17:46:21 ablation − PM2.5 history AdaBoostR2 MAE=25.81
+17:49:36 ablation − PM2.5 history GradientBoosting MAE=23.52
+17:49:41 ablation − PM2.5 history XGBoost MAE=21.75
+17:49:51 ablation − Co-pollutant history DecisionTree MAE=17.17
+17:50:27 ablation − Co-pollutant history RandomForest MAE=15.60
+17:51:07 ablation − Co-pollutant history AdaBoostR2 MAE=16.25
+17:54:36 ablation − Co-pollutant history GradientBoosting MAE=16.33
+17:54:40 ablation − Co-pollutant history XGBoost MAE=15.46
+17:54:44 ablation − All pollutant information DecisionTree MAE=30.87
+17:54:59 ablation − All pollutant information RandomForest MAE=29.26
+17:55:16 ablation − All pollutant information AdaBoostR2 MAE=30.88
+17:56:46 ablation − All pollutant information GradientBoosting MAE=29.48
+17:56:49 ablation − All pollutant information XGBoost MAE=28.82
+17:57:00 ablation − Weather DecisionTree MAE=17.41
+17:57:40 ablation − Weather RandomForest MAE=16.42
+17:58:22 ablation − Weather AdaBoostR2 MAE=16.57
+18:02:12 ablation − Weather GradientBoosting MAE=16.86
+18:02:16 ablation − Weather XGBoost MAE=16.70
+18:02:30 ablation − Calendar DecisionTree MAE=17.28
+18:03:19 ablation − Calendar RandomForest MAE=15.73
+18:04:13 ablation − Calendar AdaBoostR2 MAE=16.16
+18:09:02 ablation − Calendar GradientBoosting MAE=16.43
+18:09:08 ablation − Calendar XGBoost MAE=15.70
+18:09:22 ablation − Neighbour stations & location DecisionTree MAE=17.07
+18:10:11 ablation − Neighbour stations & location RandomForest MAE=15.63
+18:11:06 ablation − Neighbour stations & location AdaBoostR2 MAE=16.15
+18:15:53 ablation − Neighbour stations & location GradientBoosting MAE=16.03
+18:15:58 ablation − Neighbour stations & location XGBoost MAE=15.52
+18:16:13 ablation − Station climatology DecisionTree MAE=16.82
+18:17:06 ablation − Station climatology RandomForest MAE=14.83
+18:18:03 ablation − Station climatology AdaBoostR2 MAE=15.64
+18:23:01 ablation − Station climatology GradientBoosting MAE=15.08
+18:23:06 ablation − Station climatology XGBoost MAE=14.68
+18:23:09 ablation Top-20 features (train-only XGB gain) DecisionTree MAE=16.84
+18:23:19 ablation Top-20 features (train-only XGB gain) RandomForest MAE=15.89
+18:23:30 ablation Top-20 features (train-only XGB gain) AdaBoostR2 MAE=16.30
+18:24:28 ablation Top-20 features (train-only XGB gain) GradientBoosting MAE=16.12
+18:24:29 ablation Top-20 features (train-only XGB gain) XGBoost MAE=16.05
+18:24:45 ablation + Perfect-prognosis weather (ORACLE, not deployable) DecisionTree MAE=16.95
+18:25:39 ablation + Perfect-prognosis weather (ORACLE, not deployable) RandomForest MAE=15.20
+18:26:40 ablation + Perfect-prognosis weather (ORACLE, not deployable) AdaBoostR2 MAE=16.07
+18:32:10 ablation + Perfect-prognosis weather (ORACLE, not deployable) GradientBoosting MAE=15.92
+18:32:16 ablation + Perfect-prognosis weather (ORACLE, not deployable) XGBoost MAE=15.02

@@ -1,0 +1,123 @@
+{
+ "raw_hourly_rows": 2589083,
+ "stations_with_data": 110,
+ "cities_with_data": 26,
+ "raw_time_span": [
+  "2015-01-01 01:00:00",
+  "2020-07-01 00:00:00"
+ ],
+ "issue_hours_IST": [
+  0,
+  6,
+  12,
+  18
+ ],
+ "strategies": {
+  "none": {
+   "eligible_station_issue_rows": 305796,
+   "n_model_features_engineered": 91,
+   "n_model_features_incl_train_fitted_climatology": 92,
+   "rows_by_split": {
+    "test": 123722,
+    "train": 108092,
+    "val": 73982
+   },
+   "rows_dropped_straddling_split_boundary": 424,
+   "stations": 107,
+   "cities": 26,
+   "stations_by_split": {
+    "test": 107,
+    "train": 72,
+    "val": 89
+   },
+   "issue_time_span": [
+    "2015-01-01 18:00:00",
+    "2020-06-30 00:00:00"
+   ],
+   "rows_by_year": {
+    "2015": 14502,
+    "2016": 15374,
+    "2017": 21409,
+    "2018": 81095,
+    "2019": 109676,
+    "2020": 63740
+   },
+   "next_day_calendar_mean_rows_issue_00IST": 76417,
+   "positive_rate_gt90": 0.29244986853981086,
+   "rubric_rows_ok": true,
+   "rubric_features_ok": true,
+   "daily_only_design_meets_100k": false
+  },
+  "seasonal": {
+   "eligible_station_issue_rows": 305796,
+   "n_model_features_engineered": 91,
+   "n_model_features_incl_train_fitted_climatology": 92,
+   "rows_by_split": {
+    "test": 123722,
+    "train": 108092,
+    "val": 73982
+   },
+   "rows_dropped_straddling_split_boundary": 424,
+   "stations": 107,
+   "cities": 26,
+   "stations_by_split": {
+    "test": 107,
+    "train": 72,
+    "val": 89
+   },
+   "issue_time_span": [
+    "2015-01-01 18:00:00",
+    "2020-06-30 00:00:00"
+   ],
+   "rows_by_year": {
+    "2015": 14502,
+    "2016": 15374,
+    "2017": 21409,
+    "2018": 81095,
+    "2019": 109676,
+    "2020": 63740
+   },
+   "next_day_calendar_mean_rows_issue_00IST": 76417,
+   "positive_rate_gt90": 0.29244986853981086,
+   "rubric_rows_ok": true,
+   "rubric_features_ok": true,
+   "daily_only_design_meets_100k": false
+  },
+  "ffill": {
+   "eligible_station_issue_rows": 305796,
+   "n_model_features_engineered": 91,
+   "n_model_features_incl_train_fitted_climatology": 92,
+   "rows_by_split": {
+    "test": 123722,
+    "train": 108092,
+    "val": 73982
+   },
+   "rows_dropped_straddling_split_boundary": 424,
+   "stations": 107,
+   "cities": 26,
+   "stations_by_split": {
+    "test": 107,
+    "train": 72,
+    "val": 89
+   },
+   "issue_time_span": [
+    "2015-01-01 18:00:00",
+    "2020-06-30 00:00:00"
+   ],
+   "rows_by_year": {
+    "2015": 14502,
+    "2016": 15374,
+    "2017": 21409,
+    "2018": 81095,
+    "2019": 109676,
+    "2020": 63740
+   },
+   "next_day_calendar_mean_rows_issue_00IST": 76417,
+   "positive_rate_gt90": 0.29244986853981086,
+   "rubric_rows_ok": true,
+   "rubric_features_ok": true,
+   "daily_only_design_meets_100k": false
+  }
+ },
+ "station_days_with_valid_daily_mean_ge18h": 78001
+}

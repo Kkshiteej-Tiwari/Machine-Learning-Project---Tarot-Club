@@ -1,0 +1,9 @@
+{
+ "stations": 110,
+ "cities": 26,
+ "first": "2015-01-01 01:00:00",
+ "last": "2020-07-01 00:00:00",
+ "frequency": "hourly (IST)",
+ "station_grid_hours": 2589083,
+ "raw_rows": 2589083
+}
