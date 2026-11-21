@@ -2,10 +2,13 @@
 
 Protocol
   dev   : fit on TRAIN, score on VALIDATION  -> hyper-parameter selection, decision thresholds
-  final : refit the selected configuration on TRAIN+VAL, score once on TEST
+  final : refit the selected configuration on TRAIN+VAL, evaluate on TEST
 Imputer, scaler and PCA live inside each sklearn Pipeline, so in every phase they are
-fitted only on that phase's training portion. The station climatology feature is also
-re-estimated from the training portion of each phase.
+fitted only on that phase's training portion. Climatology is a baseline only.
+The test period was inspected in the original project: revised results are a
+re-evaluation, not a claim of performance on a new untouched holdout.
+PCA uses the same selected regressor parameters for a controlled transformation
+comparison; it is not a separately tuned best-possible PCA model search.
 
 Usage: python src/train.py [--strategy seasonal]
 """
@@ -24,6 +27,7 @@ from sklearn.preprocessing import StandardScaler
 
 import config as C
 import plotstyle
+from provenance import training_provenance
 from modeling import (LECTURE_REF, MODEL_NAMES, best_f1_threshold, classification_metrics, load_table,
                       make_classifier, make_pipeline, make_regressor, model_size_mb, prepare_phase,
                       regression_metrics, timed_fit)
@@ -76,6 +80,8 @@ def xgb_with_early_stopping(params, Xtr, ytr, Xva, yva, classifier=False):
 
 def main(strategy):
     df = load_table(strategy)
+    progress = C.MODELS / "training_in_progress.json"
+    progress.write_text(json.dumps({"strategy": strategy, "started_at_unix": time.time()}), encoding="utf-8")
     log("table", strategy, df.shape)
     fit_d, val, feats, _ = prepare_phase(df, "dev")
     fit_f, test, feats_f, clim_f = prepare_phase(df, "final")
@@ -98,10 +104,13 @@ def main(strategy):
             if name in ("AdaBoostR2", "GradientBoosting"):
                 # choose the number of boosting rounds on validation (staged predictions = early stopping)
                 Xv = pipe[:-1].transform(val[feats])
-                staged = list(pipe[-1].staged_predict(Xv))
-                curve = [float(np.sqrt(np.mean((s - val.target.values) ** 2))) for s in staged]
-                params["n_estimators"] = int(np.argmin(curve) + 1)
-                pv = staged[params["n_estimators"] - 1]
+                curve, pv, best_rmse = [], None, float("inf")
+                for round_, pred in enumerate(pipe[-1].staged_predict(Xv), 1):
+                    rmse = float(np.sqrt(np.mean((pred - val.target.values) ** 2)))
+                    curve.append(rmse)
+                    if rmse < best_rmse:
+                        best_rmse, pv = rmse, pred.copy()
+                        params["n_estimators"] = round_
                 stage_curves.append(pd.DataFrame({"model": name, "config": json.dumps(GRIDS_KEY(params)),
                                                   "round": np.arange(1, len(curve) + 1), "val_RMSE": curve}))
             else:
@@ -158,6 +167,10 @@ def main(strategy):
             fn = f"reg_{name}{'_pca' if use_pca else ''}.joblib"
             joblib.dump(pipe, C.MODELS / fn, compress=3)
             log("final", label, f"fit {fit_s:.0f}s size {size:.1f}MB")
+    # The UI displays this ensemble; benchmark it explicitly without selecting
+    # weights or members from test scores.
+    preds_val["Median of 5 models"] = preds_val[MODEL_NAMES].median(axis=1)
+    preds_test["Median of 5 models"] = preds_test[MODEL_NAMES].median(axis=1)
     pd.DataFrame(eff).to_csv(C.TAB / "efficiency.csv", index=False)
 
     # ------------------------------------------------------------------ regression tables
@@ -177,6 +190,13 @@ def main(strategy):
     reg_test = reg_table(preds_test, severe_test)
     reg_val.to_csv(C.TAB / "regression_val.csv", index=False)
     reg_test.to_csv(C.TAB / "regression_test.csv", index=False)
+    seen = test.StationId.isin(set(fit_f.StationId)).to_numpy()
+    for label, mask in [("known_stations", seen), ("new_stations", ~seen)]:
+        subset = preds_test.loc[mask]
+        if len(subset):
+            reg_table(subset, np.quantile(subset.target, 0.95)).assign(
+                rows=len(subset), stations=subset.StationId.nunique()
+            ).to_csv(C.TAB / f"regression_test_{label}.csv", index=False)
     log("\n" + reg_test.round(2).to_string())
     # next-day calendar-mean subset (issue 00:00 IST) = the originally requested daily task
     daily = preds_test[preds_test.issue_time.dt.hour == 0]
@@ -227,7 +247,7 @@ def main(strategy):
     for name in MODEL_NAMES:
         add(f"{name} regressor > threshold", "thresholded regression", preds_val[name].values,
             preds_test[name].values, THR, grid)
-    pgrid = np.arange(0.1, 0.9, 0.02)
+    pgrid = np.round(np.arange(0.1, 0.9, 0.02), 2)
     for name in MODEL_NAMES:
         params = dict(best[name])
         if name == "XGBoost":
@@ -290,13 +310,19 @@ def main(strategy):
     preds_test.to_parquet(C.OUT / "predictions_test.parquet", index=False)
     preds_val.to_parquet(C.OUT / "predictions_val.parquet", index=False)
     thr_reg = {r["model"]: r["threshold"] for r in cls_rows_test if r["threshold_rule"] == "val-F1-optimal"}
-    meta = {"strategy": strategy, "features": feats, "best_params": best, "pca_components_95": pca_info,
+    meta = {"schema_version": 2, "strategy": strategy, "features": feats, "best_params": best, "pca_components_95": pca_info,
             "pca_total_features": len(feats), "pca_k95_full": k95,
             "class_threshold_ugm3": THR, "class_label": CLASS_LABEL, "val_optimal_thresholds": thr_reg,
             "lecture_refs": LECTURE_REF, "train_end": C.TRAIN_END, "val_end": C.VAL_END, "test_end": C.TEST_END,
-            "issue_hours": [0, 6, 12, 18]}
-    (C.MODELS / "meta.json").write_text(json.dumps(meta, indent=1))
+            "issue_hours": [0, 6, 12, 18],
+            "training_stations": sorted(fit_f.StationId.unique().tolist()),
+            "split_rows": {"train": len(fit_d), "val": len(val), "test": len(test)},
+            "climatology_role": "baseline only",
+            "pca_comparison": "paired regressor parameters selected without PCA on validation",
+            "provenance": training_provenance(strategy)}
     joblib.dump(clim_f, C.MODELS / "climatology_final.joblib")
+    (C.MODELS / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    progress.unlink()
     log("done")
 
 

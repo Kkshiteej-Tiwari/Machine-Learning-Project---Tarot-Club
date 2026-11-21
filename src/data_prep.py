@@ -2,13 +2,12 @@
 
 QC rules (all counts are written to outputs/tables/qc_summary.csv):
   1. Impossible values: negative concentrations -> NaN.
-  2. Stuck sensor: >= STUCK_RUN consecutive identical non-missing PM2.5 / PM10
-     readings -> the whole run is set to NaN (an optical/BAM monitor reporting the
-     exact same value to 2 decimals for 6+ hours is a frozen logger, not air).
-  3. Isolated single-hour PM2.5 spike: value > 3x both neighbouring hours AND more
-     than 150 ug/m3 above them AND NOT corroborated by another station in the same
-     city (no other station >= 50 % of the value in that hour) -> NaN.
-     Sustained or city-wide episodes (e.g. Diwali night) are therefore kept.
+  2. Suspected stuck PM sensor: from the sixth identical consecutive clock-hour
+     onward -> NaN. Earlier readings are never revised using future run length.
+     Missing hours break a run. This is a heuristic, not proof of sensor failure.
+  3. Abrupt PM2.5 jumps relative to the previous two clock-hours are reported,
+     including same-hour city corroboration, but KEPT. A true episode onset
+     cannot be distinguished from an isolated spike without future information.
   4. Instrument range: PM values of 999-1000 ug/m3 are kept (genuine extreme
      episodes reported at the analyser's upper range) but flagged/counted.
   5. Unit consistency: each station's median per pollutant is compared with the
@@ -42,15 +41,18 @@ def load_stations():
     return st
 
 
-def _runs(values: pd.Series, sid: pd.Series) -> pd.Series:
-    """Length of the run of identical consecutive values (per station) each row belongs to."""
-    same = (values == values.shift()) & (sid == sid.shift()) & values.notna()
+def _runs(values: pd.Series, sid: pd.Series, times: pd.Series) -> pd.Series:
+    """Trailing run length known at each hour; gaps and station changes reset it."""
+    same = ((values == values.shift()) & (sid == sid.shift()) & values.notna()
+            & times.diff().eq(pd.Timedelta(hours=1)))
     grp = (~same).cumsum()
-    return values.groupby(grp).transform("size")
+    return values.groupby(grp).cumcount() + 1
 
 
 def quality_control(df: pd.DataFrame, stations: pd.DataFrame):
-    df = df.copy()
+    df = df.sort_values(["StationId", "Datetime"]).reset_index(drop=True).copy()
+    if df.duplicated(["StationId", "Datetime"]).any():
+        raise ValueError("Duplicate station/hour readings must be resolved before QC")
     qc = []
     n_obs = {p: int(df[p].notna().sum()) for p in C.POLLUTANTS}
 
@@ -60,31 +62,29 @@ def quality_control(df: pd.DataFrame, stations: pd.DataFrame):
         qc.append({"rule": "negative -> NaN", "pollutant": p, "rows": int(m.sum()), "observed": n_obs[p]})
         df.loc[m, p] = np.nan
 
-    # 2. stuck sensor runs (PM only); runs are computed on the observed sequence of hours.
+    # 2. Only mask readings once the trailing run reaches the threshold.
     for p in ["PM2.5", "PM10"]:
-        run = _runs(df[p], df["StationId"])
+        run = _runs(df[p], df["StationId"], df["Datetime"])
         m = (run >= STUCK_RUN) & df[p].notna()
-        qc.append({"rule": f"stuck run >= {STUCK_RUN} h -> NaN", "pollutant": p, "rows": int(m.sum()),
+        qc.append({"rule": f"trailing constant run >= {STUCK_RUN} h -> NaN (no backdating)", "pollutant": p, "rows": int(m.sum()),
                    "observed": n_obs[p]})
         df.loc[m, p] = np.nan
     for p in [q for q in C.POLLUTANTS if q not in ("PM2.5", "PM10")]:
-        run = _runs(df[p], df["StationId"])
+        run = _runs(df[p], df["StationId"], df["Datetime"])
         m = (run >= 24) & df[p].notna()
         qc.append({"rule": "constant run >= 24 h (reported only, gases have coarse resolution)",
                    "pollutant": p, "rows": int(m.sum()), "observed": n_obs[p]})
 
-    # 3. isolated, uncorroborated PM2.5 spikes (needs a gap-free hourly grid per station)
+    # 3. One-sided jump diagnostics only. Do not delete possible episode onsets.
     city = stations.set_index("StationId")["City"]
     df["City"] = df["StationId"].map(city)
     x = df["PM2.5"]
     same_station_prev = df["StationId"].eq(df["StationId"].shift()) & \
         (df["Datetime"] - df["Datetime"].shift() == pd.Timedelta(hours=1))
-    same_station_next = df["StationId"].eq(df["StationId"].shift(-1)) & \
-        (df["Datetime"].shift(-1) - df["Datetime"] == pd.Timedelta(hours=1))
     prev = x.shift().where(same_station_prev)
-    nxt = x.shift(-1).where(same_station_next)
-    nb = np.fmax(prev, nxt)
-    cand = (x > 3 * nb) & (x - nb > 150) & prev.notna() & nxt.notna()
+    prev2 = x.shift(2).where(same_station_prev & same_station_prev.shift(1, fill_value=False))
+    nb = np.fmax(prev, prev2)
+    cand = (x > 3 * nb) & (x - nb > 150) & prev.notna() & prev2.notna()
     # corroboration: max PM2.5 of OTHER stations of the same city in the same hour
     # second-largest value in the city-hour: if the station is the city maximum this is the best
     # "other" station; otherwise the city maximum itself is the best other station.
@@ -95,11 +95,10 @@ def quality_control(df: pd.DataFrame, stations: pd.DataFrame):
     other_best = np.where(x >= city_max, second, city_max)
     corroborated = other_best >= 0.5 * x
     m = cand & ~corroborated
-    qc.append({"rule": "isolated uncorroborated PM2.5 spike -> NaN", "pollutant": "PM2.5",
+    qc.append({"rule": "abrupt uncorroborated PM2.5 jump (kept, reported)", "pollutant": "PM2.5",
                "rows": int(m.sum()), "observed": n_obs["PM2.5"]})
-    qc.append({"rule": "isolated spike candidates kept (corroborated by city)", "pollutant": "PM2.5",
+    qc.append({"rule": "abrupt PM2.5 jump (kept, corroborated by city)", "pollutant": "PM2.5",
                "rows": int((cand & corroborated).sum()), "observed": n_obs["PM2.5"]})
-    df.loc[m, "PM2.5"] = np.nan
 
     # 4. instrument range
     for p in ["PM2.5", "PM10"]:
@@ -111,7 +110,7 @@ def quality_control(df: pd.DataFrame, stations: pd.DataFrame):
     qc.append({"rule": "PM2.5 > 1.5 x PM10 (kept, reported)", "pollutant": "PM2.5",
                "rows": int(m.sum()), "observed": n_obs["PM2.5"]})
 
-    # 5. unit consistency (station median vs network median)
+    # 5. Retrospective diagnostic ONLY: never alters values or enters features.
     med = df.groupby("StationId")[C.POLLUTANTS].median()
     ratio = (med / med.median()).stack().rename("ratio_to_network_median").reset_index()
     ratio.columns = ["StationId", "pollutant", "ratio_to_network_median"]

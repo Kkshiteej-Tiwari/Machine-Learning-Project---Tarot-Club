@@ -95,7 +95,8 @@ def main(strategies):
         s = {
             "eligible_station_issue_rows": int(len(df)),
             "n_model_features_engineered": len(feats),
-            "n_model_features_incl_train_fitted_climatology": len(feats) + 1,
+            "n_model_features": len(feats),
+            "climatology_role": "baseline only; excluded from model inputs",
             "rows_by_split": df.split.value_counts().to_dict(),
             "rows_dropped_straddling_split_boundary": n_boundary,
             "stations": int(df.StationId.nunique()), "cities": int(df.City.nunique()),

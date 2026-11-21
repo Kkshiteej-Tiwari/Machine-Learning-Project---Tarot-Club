@@ -14,6 +14,7 @@ import pandas as pd
 import config as C
 from features import station_features
 from modeling import MODEL_NAMES, apply_climatology
+from provenance import read_model_metadata
 
 BAND_EDGES = [(lo, hi, name) for lo, hi, name in C.PM25_BANDS]
 
@@ -29,7 +30,7 @@ def pm25_band(v):
 
 @lru_cache(maxsize=1)
 def meta():
-    return json.loads((C.MODELS / "meta.json").read_text())
+    return read_model_metadata()
 
 
 @lru_cache(maxsize=1)
@@ -98,8 +99,10 @@ def split_of(issue_time):
         return "train"
     if t > pd.Timestamp(C.TRAIN_END) + pd.Timedelta(hours=23) and end <= pd.Timestamp(C.VAL_END) + pd.Timedelta(hours=23):
         return "validation"
-    if t > pd.Timestamp(C.VAL_END) + pd.Timedelta(hours=23):
+    if t > pd.Timestamp(C.VAL_END) + pd.Timedelta(hours=23) and end <= pd.Timestamp(C.TEST_END) + pd.Timedelta(hours=23):
         return "test"
+    if end > pd.Timestamp(C.TEST_END) + pd.Timedelta(hours=23):
+        return "outside evaluation"
     return "split boundary"
 
 
@@ -137,6 +140,7 @@ def forecast(station_id, issue_time, include_pca=False):
     actual = float(row["target"].iloc[0])
     return {
         "station": station_id, "issue_time": issue_time, "split": split_of(issue_time),
+        "station_seen_in_training": station_id in meta()["training_stations"],
         "table": table, "actual_next24h_mean": actual, "actual_band": pm25_band(actual),
         "actual_n_hours": float(row["target_n_hours"].iloc[0]),
         "recent_valid_pm25_hours_24h": float(row["miss_pm25_nvalid24h"].iloc[0]),

@@ -11,31 +11,32 @@
 9                                                      negative -> NaN   Benzene       0   1727504            0.000
 10                                                     negative -> NaN   Toluene       0   1546717            0.000
 11                                                     negative -> NaN    Xylene       0    513979            0.000
-12                                             stuck run >= 6 h -> NaN     PM2.5    9248   1941394            0.476
-13                                             stuck run >= 6 h -> NaN      PM10    5515   1469831            0.375
-14  constant run >= 24 h (reported only, gases have coarse resolution)        NO    2151   2035372            0.106
-15  constant run >= 24 h (reported only, gases have coarse resolution)       NO2    4147   2060110            0.201
-16  constant run >= 24 h (reported only, gases have coarse resolution)       NOx  126113   2098275            6.010
-17  constant run >= 24 h (reported only, gases have coarse resolution)       NH3    2464   1352465            0.182
-18  constant run >= 24 h (reported only, gases have coarse resolution)        CO  151924   2089781            7.270
-19  constant run >= 24 h (reported only, gases have coarse resolution)       SO2    2226   1846346            0.121
-20  constant run >= 24 h (reported only, gases have coarse resolution)        O3    3566   1863110            0.191
-21  constant run >= 24 h (reported only, gases have coarse resolution)   Benzene  315013   1727504           18.235
-22  constant run >= 24 h (reported only, gases have coarse resolution)   Toluene  262026   1546717           16.941
-23  constant run >= 24 h (reported only, gases have coarse resolution)    Xylene  158974    513979           30.930
-24                          isolated uncorroborated PM2.5 spike -> NaN     PM2.5     427   1941394            0.022
-25               isolated spike candidates kept (corroborated by city)     PM2.5      75   1941394            0.004
-26                    value at analyser range 999-1000 (kept, flagged)     PM2.5     449   1941394            0.023
-27                    value at analyser range 999-1000 (kept, flagged)      PM10     301   1469831            0.020
-28                                 PM2.5 > 1.5 x PM10 (kept, reported)     PM2.5    2060   1941394            0.106
+12                 trailing constant run >= 6 h -> NaN (no backdating)     PM2.5    6283   1941394            0.324
+13                 trailing constant run >= 6 h -> NaN (no backdating)      PM10    3380   1469831            0.230
+14  constant run >= 24 h (reported only, gases have coarse resolution)        NO    1231   2035372            0.060
+15  constant run >= 24 h (reported only, gases have coarse resolution)       NO2    2652   2060110            0.129
+16  constant run >= 24 h (reported only, gases have coarse resolution)       NOx  104792   2098275            4.994
+17  constant run >= 24 h (reported only, gases have coarse resolution)       NH3    1843   1352465            0.136
+18  constant run >= 24 h (reported only, gases have coarse resolution)        CO  126026   2089781            6.031
+19  constant run >= 24 h (reported only, gases have coarse resolution)       SO2    1329   1846346            0.072
+20  constant run >= 24 h (reported only, gases have coarse resolution)        O3    2301   1863110            0.124
+21  constant run >= 24 h (reported only, gases have coarse resolution)   Benzene  257306   1727504           14.895
+22  constant run >= 24 h (reported only, gases have coarse resolution)   Toluene  217774   1546717           14.080
+23  constant run >= 24 h (reported only, gases have coarse resolution)    Xylene  129189    513979           25.135
+24                   abrupt uncorroborated PM2.5 jump (kept, reported)     PM2.5    1130   1941394            0.058
+25                      abrupt PM2.5 jump (kept, corroborated by city)     PM2.5     252   1941394            0.013
+26                    value at analyser range 999-1000 (kept, flagged)     PM2.5     586   1941394            0.030
+27                    value at analyser range 999-1000 (kept, flagged)      PM10     371   1469831            0.025
+28                                 PM2.5 > 1.5 x PM10 (kept, reported)     PM2.5    2170   1941394            0.112
 none {
- "eligible_station_issue_rows": 305796,
+ "eligible_station_issue_rows": 306723,
  "n_model_features_engineered": 91,
- "n_model_features_incl_train_fitted_climatology": 92,
+ "n_model_features": 91,
+ "climatology_role": "baseline only; excluded from model inputs",
  "rows_by_split": {
-  "test": 123722,
-  "train": 108092,
-  "val": 73982
+  "test": 123876,
+  "train": 108714,
+  "val": 74133
  },
  "rows_dropped_straddling_split_boundary": 424,
  "stations": 107,
@@ -50,62 +51,28 @@ none {
   "2020-06-30 00:00:00"
  ],
  "rows_by_year": {
-  "2015": 14502,
-  "2016": 15374,
-  "2017": 21409,
-  "2018": 81095,
-  "2019": 109676,
-  "2020": 63740
+  "2015": 14654,
+  "2016": 15592,
+  "2017": 21502,
+  "2018": 81309,
+  "2019": 109815,
+  "2020": 63851
  },
- "next_day_calendar_mean_rows_issue_00IST": 76417,
- "positive_rate_gt90": 0.29244986853981086,
- "rubric_rows_ok": true,
- "rubric_features_ok": true,
- "daily_only_design_meets_100k": false
-}
-seasonal {
- "eligible_station_issue_rows": 305796,
- "n_model_features_engineered": 91,
- "n_model_features_incl_train_fitted_climatology": 92,
- "rows_by_split": {
-  "test": 123722,
-  "train": 108092,
-  "val": 73982
- },
- "rows_dropped_straddling_split_boundary": 424,
- "stations": 107,
- "cities": 26,
- "stations_by_split": {
-  "test": 107,
-  "train": 72,
-  "val": 89
- },
- "issue_time_span": [
-  "2015-01-01 18:00:00",
-  "2020-06-30 00:00:00"
- ],
- "rows_by_year": {
-  "2015": 14502,
-  "2016": 15374,
-  "2017": 21409,
-  "2018": 81095,
-  "2019": 109676,
-  "2020": 63740
- },
- "next_day_calendar_mean_rows_issue_00IST": 76417,
- "positive_rate_gt90": 0.29244986853981086,
+ "next_day_calendar_mean_rows_issue_00IST": 76645,
+ "positive_rate_gt90": 0.2932711273689942,
  "rubric_rows_ok": true,
  "rubric_features_ok": true,
  "daily_only_design_meets_100k": false
 }
 ffill {
- "eligible_station_issue_rows": 305796,
+ "eligible_station_issue_rows": 306723,
  "n_model_features_engineered": 91,
- "n_model_features_incl_train_fitted_climatology": 92,
+ "n_model_features": 91,
+ "climatology_role": "baseline only; excluded from model inputs",
  "rows_by_split": {
-  "test": 123722,
-  "train": 108092,
-  "val": 73982
+  "test": 123876,
+  "train": 108714,
+  "val": 74133
  },
  "rows_dropped_straddling_split_boundary": 424,
  "stations": 107,
@@ -120,15 +87,51 @@ ffill {
   "2020-06-30 00:00:00"
  ],
  "rows_by_year": {
-  "2015": 14502,
-  "2016": 15374,
-  "2017": 21409,
-  "2018": 81095,
-  "2019": 109676,
-  "2020": 63740
+  "2015": 14654,
+  "2016": 15592,
+  "2017": 21502,
+  "2018": 81309,
+  "2019": 109815,
+  "2020": 63851
  },
- "next_day_calendar_mean_rows_issue_00IST": 76417,
- "positive_rate_gt90": 0.29244986853981086,
+ "next_day_calendar_mean_rows_issue_00IST": 76645,
+ "positive_rate_gt90": 0.2932711273689942,
+ "rubric_rows_ok": true,
+ "rubric_features_ok": true,
+ "daily_only_design_meets_100k": false
+}
+seasonal {
+ "eligible_station_issue_rows": 306723,
+ "n_model_features_engineered": 91,
+ "n_model_features": 91,
+ "climatology_role": "baseline only; excluded from model inputs",
+ "rows_by_split": {
+  "test": 123876,
+  "train": 108714,
+  "val": 74133
+ },
+ "rows_dropped_straddling_split_boundary": 424,
+ "stations": 107,
+ "cities": 26,
+ "stations_by_split": {
+  "test": 107,
+  "train": 72,
+  "val": 89
+ },
+ "issue_time_span": [
+  "2015-01-01 18:00:00",
+  "2020-06-30 00:00:00"
+ ],
+ "rows_by_year": {
+  "2015": 14654,
+  "2016": 15592,
+  "2017": 21502,
+  "2018": 81309,
+  "2019": 109815,
+  "2020": 63851
+ },
+ "next_day_calendar_mean_rows_issue_00IST": 76645,
+ "positive_rate_gt90": 0.2932711273689942,
  "rubric_rows_ok": true,
  "rubric_features_ok": true,
  "daily_only_design_meets_100k": false

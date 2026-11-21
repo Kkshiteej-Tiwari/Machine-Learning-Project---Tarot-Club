@@ -22,14 +22,23 @@ MODEL_COLORS = {"DecisionTree": "#2a78d6", "RandomForest": "#eb6834", "AdaBoostR
 BAND_COLOR = {"Good": "#1baf7a", "Satisfactory": "#8fd19e", "Moderate": "#eda100", "Poor": "#eb6834",
               "Very Poor": "#e34948", "Severe": "#8b1a1a", "n/a": "#8a8984"}
 
-meta = P.meta()
-stations = P.stations()
-
 st.title("Next-24-hour PM2.5 forecast — CPCB stations, India")
+try:
+    meta = P.meta()
+except (ValueError, FileNotFoundError) as exc:
+    st.warning("Retraining required before forecasts are available.")
+    st.write(str(exc))
+    st.info("The preprocessing was corrected. The original saved models and benchmark results "
+            "must be regenerated before this demo can display updated predictions.")
+    st.stop()
+stations = P.stations()
 st.caption("**Historical forecast replay.** Pick a station and a past issue time: the app rebuilds the "
            "features from data available *before* that time, runs the saved models, and then shows what "
            "actually happened. Category = PM2.5-only sub-index band of the Indian National AQI "
            "(24-h mean); it is **not** the official multi-pollutant AQI.")
+st.info("Research replay using ERA5 reanalysis as a weather proxy. Reanalysis may be published after "
+        "the issue time; these are not live operational forecasts. The historical test period was "
+        "previously inspected during project development.")
 
 with st.sidebar:
     st.header("Forecast set-up")
@@ -60,11 +69,14 @@ with tab1:
         st.error(str(e))
         st.stop()
     split = res["split"]
-    msg = {"test": "Issue time is in the **held-out test period** — a genuine out-of-sample replay.",
+    msg = {"test": "Issue time is in the **test period**, excluded from fitting these models.",
            "validation": "Issue time is in the **validation period** (used for tuning; final models were refit on it).",
            "train": "Issue time is in the **training period** — in-sample, so forecasts look optimistic.",
-           "split boundary": "Target window straddles a split boundary."}[split]
+           "split boundary": "Target window straddles a split boundary.",
+           "outside evaluation": "Target window is outside the evaluated date range."}[split]
     (st.success if split == "test" else st.warning)(f"Historical forecast replay · {msg}")
+    st.caption("Station history: " + ("present in train/validation." if res["station_seen_in_training"]
+                                      else "new to the fitted models; consult new-station benchmark results."))
     if not res["eligible"]:
         st.warning(f"Only {res['recent_valid_pm25_hours_24h']:.0f} valid PM2.5 hours in the last 24 h "
                    "(model rows require ≥12) — treat this forecast with caution.")
@@ -143,8 +155,11 @@ with tab2:
                      hide_index=True)
 
 with tab3:
-    reg = pd.read_csv(C.TAB / "regression_test.csv")
-    st.subheader("Regression — held-out test period")
+    cohort = st.selectbox("Evaluation stations", ["All stations", "Known stations", "New stations"])
+    table_file = {"All stations": "regression_test.csv", "Known stations": "regression_test_known_stations.csv",
+                  "New stations": "regression_test_new_stations.csv"}[cohort]
+    reg = pd.read_csv(C.TAB / table_file)
+    st.subheader("Regression — historical test period")
     st.dataframe(reg.round(2), hide_index=True, use_container_width=True)
     cls = pd.read_csv(C.TAB / "classification_test.csv")
     st.subheader("High-pollution classification (> 90 µg/m³, PM2.5-only) — test")

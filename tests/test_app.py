@@ -9,10 +9,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 import config as C  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not (C.MODELS / "meta.json").exists(), reason="run train.py first")
+@pytest.fixture
+def trained_models():
+    from provenance import read_model_metadata
+    try:
+        read_model_metadata()
+    except (ValueError, FileNotFoundError) as exc:
+        pytest.skip(f"Full retraining pending: {exc}")
 
 
-def test_forecast_service():
+def test_forecast_service(trained_models):
     import predict as P
     res = P.forecast("DL007", "2019-11-03 00:00")
     t = res["table"]
@@ -22,7 +28,7 @@ def test_forecast_service():
     assert t["direct classifier P(>90)"].dropna().between(0, 1).all()
 
 
-def test_streamlit_app_renders_prediction():
+def test_streamlit_app_renders_prediction(trained_models):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=300)
     at.run()
@@ -32,3 +38,17 @@ def test_streamlit_app_renders_prediction():
     val = [m.value for m in at.metric if m.label == "Median of 5 model forecasts"][0]
     assert "µg/m³" in val
     assert len(at.dataframe) >= 1
+
+
+def test_streamlit_explains_pending_retraining(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    import predict as P
+
+    def unavailable():
+        raise ValueError("Saved models predate causal cleaning. Run src/train.py.")
+
+    monkeypatch.setattr(P, "meta", unavailable)
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=30).run()
+    assert not at.exception, at.exception
+    assert any("Retraining required" in item.value for item in at.warning)
+    assert not at.metric

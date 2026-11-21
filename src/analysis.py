@@ -20,11 +20,12 @@ import config as C
 import plotstyle
 from features import feature_groups
 from modeling import MODEL_NAMES, load_table, make_pipeline, make_regressor, prepare_phase, regression_metrics
+from provenance import read_model_metadata
 
 plotstyle.apply()
 import matplotlib.pyplot as plt  # noqa: E402
 
-META = json.loads((C.MODELS / "meta.json").read_text())
+META = read_model_metadata()
 BEST = META["best_params"]
 BANDS = [b[2] for b in C.PM25_BANDS]
 SEASONS = {0: "Winter", 1: "Pre-monsoon", 2: "Monsoon", 3: "Post-monsoon"}
@@ -47,7 +48,7 @@ def ablation():
     fit_dev, _, _, _ = prepare_phase(df, "dev")
     g = feature_groups(feats)
     pollutant_all = g["PM2.5 history"] + g["Co-pollutant history"] + \
-        [c for c in feats if c.startswith("nbr_pm25")] + g["Station climatology"]
+        [c for c in feats if c.startswith("nbr_pm25")]
     pp = [c for c in df.columns if c.startswith("pp_")]
     # train-only feature selection: top-20 by XGBoost gain from a fit on the TRAIN split only
     xgb_dev = make_pipeline(make_regressor("XGBoost", BEST["XGBoost"])).fit(fit_dev[feats], fit_dev.target)
@@ -61,7 +62,6 @@ def ablation():
         "− Weather": [c for c in feats if c not in g["Weather (observed to issue time)"]],
         "− Calendar": [c for c in feats if c not in g["Calendar"]],
         "− Neighbour stations & location": [c for c in feats if c not in g["Neighbour stations & location"]],
-        "− Station climatology": [c for c in feats if c not in g["Station climatology"]],
         "Top-20 features (train-only XGB gain)": top20,
         "+ Perfect-prognosis weather (ORACLE, not deployable)": feats + pp,
     }
@@ -338,5 +338,12 @@ def interpret():
 
 if __name__ == "__main__":
     todo = sys.argv[1:] or ["ablation", "errors", "interpret"]
+    manifest_path = C.OUT / "analysis_manifest.json"
+    run_id = META["provenance"]["created_at_utc"]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    if manifest.get("training_run") != run_id:
+        manifest = {"training_run": run_id, "completed": []}
     for t in todo:
         {"ablation": ablation, "errors": errors, "interpret": interpret}[t]()
+        manifest["completed"] = sorted(set(manifest["completed"]) | {t})
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

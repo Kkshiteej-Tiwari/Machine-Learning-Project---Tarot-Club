@@ -1,3 +1,5 @@
+> **LEGACY DOCUMENT — NOT UPDATED RESULTS.** This document describes the original pre-fix pipeline and its old models. Causal QC and climatology-input removal changed the dataset/model inputs. Retraining and regenerating results are pending. Read [../HANDOFF.md](../HANDOFF.md) and the current README first. Do not use the numbers or old leakage claims below for the corrected submission.
+
 # Predicting Air Quality — project report and rubric map
 
 Every number below was produced by the scripts in `src/` and can be re-generated. Full tables are in `RESULTS_TABLES.md`, the raw tables in `outputs/tables/` and the figures in `outputs/figures/`.
@@ -140,12 +142,12 @@ Models follow the course material:
 Next-day calendar mean (issue 00:00 IST, n = 30,921): persistence has MAE 17.08 and RMSE 32.42. The best models are XGBoost with MAE 14.83 and RF with 14.93 / RMSE 25.45 (R² 0.86).
 
 **Findings:**
-- **Persistence is a hard baseline.** It beats the single Decision Tree on MAE, and three of the five PCA models do not beat it on MAE. Every ML model does beat it on RMSE (by 4–15 %), i.e. on the large errors.
+- **Persistence is a hard baseline.** It beats the single Decision Tree on MAE, and two of the five PCA models do not beat it on MAE. Every ML model does beat it on RMSE (by 4–15 %), i.e. on the large errors.
 - **XGBoost and Random Forest** give the lowest MAE. **Gradient Boosting** gives the lowest RMSE and the best error on the top 5 % of days.
 - All models **under-predict severe days**: bias on the top 5 % ranges from −41 to −55 µg/m³. That is worse than persistence's −26, because the models pull extreme values back towards typical levels.
-- **PCA hurts every model** (MAE +0.2 to +1.0). Trees split on single meaningful features, and PCA mixes them into rotated linear combinations. It also strips out the low-variance but predictive directions; only the Decision Tree's RMSE improves slightly, through a smoothing effect.
+- **PCA increased MAE for every model under the tested paired settings** (MAE +0.2 to +1.0); PCA parameters were not independently tuned. Trees split on single meaningful features, and PCA mixes them into rotated linear combinations. It also strips out the low-variance but predictive directions; only the Decision Tree's RMSE improves slightly, through a smoothing effect.
 
-**High-pollution classification**: test, PM2.5-only "Poor or worse" (> 90 µg/m³ next-24-h mean), positive rate 21.2 %. Thresholds were chosen on validation.
+**High-pollution classification**: test, PM2.5-only "Poor or worse" (> 90 µg/m³ next-24-h mean), positive rate 21.2 %. The model thresholds were chosen on validation; the persistence row below instead shows the fixed threshold of 90. Both rules are labelled separately in the CSV.
 
 | Model | Type | Threshold | Precision | Recall | F1 | PR-AUC |
 |---|---|---|---|---|---|---|
@@ -262,7 +264,7 @@ What the importance results support:
 All models issue a "Severe" alert, but every one under-predicts the extreme early-November 2019 Delhi episode.
 
 ## 5. Limitations and requirements not fully met
-- **Weather is ERA5 reanalysis up to the issue time.** That is a proxy for observations available in real time. No archived NWP *forecasts* exist for 2015–2020 in a free API. The ablation's "perfect-prognosis" row shows the upper bound that a weather forecast could add.
+- **Weather is ERA5 reanalysis up to the issue time.** That is a proxy for observations available in real time. No archived NWP *forecasts* exist for 2015–2020 in a free API. The ablation's "perfect-prognosis" row is an illustrative oracle comparison, not a proven upper bound on forecast improvements.
 - **Station-level meteorology is matched at city level**, because CPCB station coordinates are absent from the Kaggle files. Neighbour features are therefore same-city only.
 - **No fire, satellite or traffic data** (FIRMS needs a key). Stubble-burning episodes in Oct–Nov are only seen through PM2.5 history.
 - The **daily-only design (76k rows) fell short of 100k**, hence the documented station-hour design. Overlapping 6-hourly windows mean the rows are not independent, and the effective sample size is smaller.

@@ -38,7 +38,7 @@ def load_table(strategy="ffill"):
 
 
 def fit_climatology(fit_df: pd.DataFrame, min_n=30):
-    """Seasonal climatology of the TARGET learned from the training portion only:
+    """Seasonal BASELINE learned from the training portion only (not an input):
     station x month mean, falling back to city x month, then month (network)."""
     st = fit_df.groupby(["StationId", "month"])["target"].agg(["mean", "size"])
     ci = fit_df.groupby(["City", "month"])["target"].agg(["mean", "size"])
@@ -65,6 +65,7 @@ def prepare_phase(df, phase):
     fit["clim_station_month"] = apply_climatology(fit, clim)
     ev["clim_station_month"] = apply_climatology(ev, clim)
     feats = model_feature_columns([c for c in fit.columns if c != "month"])
+    assert "clim_station_month" not in feats
     return fit, ev, feats, clim
 
 

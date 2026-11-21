@@ -168,8 +168,10 @@ def main():
     corr.rename("spearman_rho_train").to_csv(C.TAB / "feature_target_spearman_train.csv")
 
     # ---------------- leakage audit
-    groups = feature_groups(feats + ["clim_station_month"])
+    groups = feature_groups(feats)
     audit = [
+        ("Raw-data QC before features", 0, "CAUSAL",
+         "Negative values and trailing constant runs only; no next-hour lookup or retrospective run deletion. Abrupt jumps are kept. Raw-to-feature tests perturb future readings."),
         ("PM2.5 history (lags 1-168 h, past means/std/max/min/EWM, same-hour 7-day mean)",
          len(groups["PM2.5 history"]), "SAFE",
          "Built from stamps <= t-1h via shift(k>=1) on a complete hourly grid; unit test perturbs t..t+23 and checks features are unchanged."),
@@ -179,17 +181,17 @@ def main():
         ("Missingness indicators", len(groups["Missingness indicators"]), "SAFE",
          "Counts of valid readings in windows ending at t-1h; computed from the raw series."),
         ("Weather observed up to issue time (ERA5 lag-1h, 24h means/sums, tendency)",
-         len(groups["Weather (observed to issue time)"]), "SAFE (proxy)",
+         len(groups["Weather (observed to issue time)"]), "RETROSPECTIVE PROXY",
          "Only stamps <= t-1h. Caveat: ERA5 is a reanalysis released with ~5 days latency; in operations it stands in for station observations/NWP analysis available at issue time."),
         ("Weather over the target window (pp_* columns)", 6, "LEAKY -> EXCLUDED",
-         "Observed target-time weather. Used only in a labelled 'perfect-prognosis' oracle experiment that bounds the value of a weather forecast."),
+         "Observed target-time weather. Used only in a labelled oracle comparison, not an operational forecast or a proven upper bound."),
         ("Calendar (issue hour, weekday, month, day-of-year, season, Diwali distance)",
          len(groups["Calendar"]), "SAFE", "Deterministic functions of the clock; Diwali dates are known in advance."),
         ("Neighbour stations (same-city other-station PM2.5, lag-1h & 24h) and city coordinates",
          len(groups["Neighbour stations & location"]), "SAFE",
          "Other stations' readings up to t-1h. Own station removed from the city total."),
-        ("Station climatology (station x month mean target)", 1, "SAFE if fitted per split",
-         "Estimated only from the training portion of each phase (train for validation, train+val for test)."),
+        ("Station climatology (station x month mean target)", 0, "BASELINE ONLY",
+         "Excluded from model inputs. Seasonal baseline fitted on train for validation and train+val for test."),
         ("AQI, AQI_Bucket (Kaggle columns)", 0, "LEAKY -> EXCLUDED",
          "Deterministic function of same-time sub-indices incl. PM2.5; never loaded."),
         ("Same-time / future PM2.5 (stamps >= t)", 0, "LEAKY -> EXCLUDED", "Only used to construct the target."),

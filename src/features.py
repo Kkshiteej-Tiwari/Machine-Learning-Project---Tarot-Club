@@ -195,6 +195,6 @@ def feature_groups(columns):
 
 def model_feature_columns(df_columns):
     """All legitimate model inputs (excludes targets, baselines, oracle weather, ids)."""
-    excl_prefix = ("target", "base_", "pp_")
-    excl = {"StationId", "City", "issue_time", "split", "year"}
+    excl_prefix = ("target", "base_", "pp_", "clim_")
+    excl = {"StationId", "City", "issue_time", "split", "year", "month"}
     return [c for c in df_columns if not c.startswith(excl_prefix) and c not in excl]

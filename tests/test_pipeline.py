@@ -11,6 +11,7 @@ import config as C  # noqa: E402
 from build_dataset import assign_split  # noqa: E402
 from features import causal_fill, model_feature_columns, station_features  # noqa: E402
 from modeling import apply_climatology, fit_climatology  # noqa: E402
+from data_prep import quality_control  # noqa: E402
 
 RNG = np.random.default_rng(0)
 
@@ -117,3 +118,55 @@ def test_processed_dataset_meets_rubric():
     for strat, d in s["strategies"].items():
         assert d["eligible_station_issue_rows"] >= 100_000
         assert d["n_model_features_engineered"] >= 50
+
+
+@pytest.mark.parametrize("strategy", ["none", "ffill", "seasonal"])
+@pytest.mark.parametrize("case", ["spike", "constant_run"])
+def test_raw_qc_to_features_does_not_see_future(strategy, case):
+    """Regression for look-ahead in cleaning, before the feature-building stage."""
+    idx = pd.date_range("2019-01-01", periods=300, freq="h")
+    t = idx[200]
+    raw = pd.DataFrame({p: 40.0 + np.arange(len(idx)) % 9 for p in C.POLLUTANTS}, index=idx)
+    if case == "spike":
+        raw.loc[idx[198:201], "PM2.5"] = [40.0, 400.0, 40.0]
+    else:
+        raw.loc[idx[195:204], ["PM2.5", "PM10"]] = 50.0
+    changed = raw.copy()
+    changed.loc[changed.index >= t] += 500 + np.arange(len(changed.loc[t:]))[:, None]
+    stations = pd.DataFrame({"StationId": ["A"], "City": ["Delhi"]})
+    wx = pd.DataFrame({v: 10.0 for v in C.WX_VARS}, index=idx)
+
+    def build(r):
+        frame = r.rename_axis("Datetime").reset_index().assign(StationId="A")
+        clean, _, _ = quality_control(frame, stations)
+        clean = clean.set_index("Datetime")[C.POLLUTANTS]
+        city = pd.DataFrame({"sum": clean["PM2.5"].fillna(0),
+                             "cnt": clean["PM2.5"].notna().astype(float)})
+        return clean, station_features(clean, wx, city, 28.6, 77.2, strategy)
+
+    a, fa = build(raw)
+    b, fb = build(changed)
+    pd.testing.assert_frame_equal(a.loc[a.index < t], b.loc[b.index < t])
+    cols = model_feature_columns(fa.columns)
+    pd.testing.assert_series_equal(fa.loc[t, cols], fb.loc[t, cols])
+    # Removing all future rows must also leave cleaned history unchanged.
+    prefix, _ = build(raw.loc[raw.index < t])
+    pd.testing.assert_frame_equal(a.loc[a.index < t], prefix)
+
+
+def test_stuck_sensor_detection_is_trailing_and_clock_based():
+    idx = pd.date_range("2019-01-01", periods=10, freq="h")
+    raw = pd.DataFrame({p: [50.0] * 10 for p in C.POLLUTANTS})
+    raw = raw.assign(Datetime=idx, StationId="A")
+    stations = pd.DataFrame({"StationId": ["A"], "City": ["Delhi"]})
+    cleaned, _, _ = quality_control(raw, stations)
+    assert cleaned.loc[:4, "PM2.5"].eq(50).all()
+    assert cleaned.loc[5:, "PM2.5"].isna().all()
+    cleaned_gap, _, _ = quality_control(raw.drop(index=4), stations)
+    assert cleaned_gap["PM2.5"].eq(50).all()  # 4-hour and 5-hour runs, not 9 consecutive hours
+
+
+def test_target_derived_columns_are_not_model_inputs():
+    cols = ["pm25_lag1h", "clim_station_month", "target", "target_n_hours", "base_persist24h",
+            "pp_temp_next24h", "StationId", "month"]
+    assert model_feature_columns(cols) == ["pm25_lag1h"]

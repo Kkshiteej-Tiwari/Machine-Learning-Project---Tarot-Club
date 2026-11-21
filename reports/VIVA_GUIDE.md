@@ -1,3 +1,5 @@
+> **LEGACY DOCUMENT — NOT UPDATED RESULTS.** This document describes the original pre-fix pipeline and its old models. Causal QC and climatology-input removal changed the dataset/model inputs. Retraining and regenerating results are pending. Read [../HANDOFF.md](../HANDOFF.md) and the current README first. Do not use the numbers or old leakage claims below for the corrected submission.
+
 # Viva guide
 
 Each team member should be able to answer every question below. The numbers come from `REPORT.md` and `RESULTS_TABLES.md`.

@@ -25,9 +25,8 @@ TIMEZONE = "Asia/Kolkata"  # CPCB timestamps are local (IST, UTC+05:30); weather
 # ---------------------------------------------------------------------------
 # Forecasting task (see README "Task definition")
 # ---------------------------------------------------------------------------
-# Forecast issued at 00:00 IST on target day D+1, using only hourly records
-# stamped <= 23:00 IST on day D (the hour 23:00-24:00 has closed by issue time).
-# Target = arithmetic mean of the hourly PM2.5 values stamped 00:00..23:00 IST of D+1.
+# Forecasts issue at 00/06/12/18 IST, using records stamped <= issue time - 1h.
+# Target = mean of the next 24 hourly stamps starting at the issue time.
 TARGET_MIN_HOURS = 18          # >= 18 of 24 valid hours (75 % completeness) for a valid target
 FEATURE_DAY_MIN_HOURS = 12     # a past day's daily mean is used as a feature if >= 12 valid hours
 POLLUTANTS = ["PM2.5", "PM10", "NO", "NO2", "NOx", "NH3", "CO", "SO2", "O3",
@@ -46,7 +45,7 @@ NAAQS_24H_PM25 = 60.0
 PM25_BANDS = [(0, 30, "Good"), (30, 60, "Satisfactory"), (60, 90, "Moderate"),
               (90, 120, "Poor"), (120, 250, "Very Poor"), (250, 1e9, "Severe")]
 
-# Chronological splits on the TARGET date. Each target window (one calendar day)
+# Chronological splits on the TARGET window. Each target window (24 hours)
 # lies wholly inside its split, so no target straddles a boundary.
 TRAIN_END = "2018-09-30"     # train: first available date .. 2018-09-30
 VAL_END = "2019-06-30"       # validation: 2018-10-01 .. 2019-06-30 (contains winter 2018-19)
