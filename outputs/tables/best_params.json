@@ -9,18 +9,18 @@
  },
  "AdaBoostR2": {
   "base_depth": 8,
-  "loss": "linear",
-  "n_estimators": 12,
+  "loss": "square",
+  "n_estimators": 8,
   "learning_rate": 0.1
  },
  "GradientBoosting": {
   "max_depth": 3,
   "learning_rate": 0.1,
-  "n_estimators": 192
+  "n_estimators": 123
  },
  "XGBoost": {
-  "max_depth": 8,
+  "max_depth": 6,
   "learning_rate": 0.05,
-  "n_estimators": 178
+  "n_estimators": 307
  }
 }

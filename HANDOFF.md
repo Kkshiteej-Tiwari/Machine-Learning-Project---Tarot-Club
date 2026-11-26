@@ -1,5 +1,15 @@
 # Team handoff: causal preprocessing fixes
 
+## Local completion — 22 November 2026
+
+The pending computation below has now been completed locally: imputation selection (forward fill), EDA, 10 regression variants, five classifiers, the climatology baseline, all three analyses, and regenerated narrative/results reports. The training run is `2026-11-21T22:49:45.822958+00:00`; `outputs/analysis_manifest.json` links all three analyses to this run.
+
+Final verification: **38 passed, zero skipped**, recorded in `outputs/forecast-tests.xml`. The initial final-test attempt encountered Windows permissions on shared pytest temporary/cache folders. Verification succeeded using a fresh workspace temporary directory and disabling pytest's shared cache. If affected, run `python -m pytest -q -p no:cacheprovider tests --basetemp=.pytest-local-tmp` from this repository, ensuring that directory is writable by your account. Pytest owns and clears this temporary directory. No retraining was needed for that fix.
+
+Use `Open-forecast.cmd` to open the saved-model demo after installing dependencies and pulling Git LFS files. Results are in `reports/REPORT.md`, `reports/RESULTS_TABLES.md`, and `reports/VIVA_GUIDE.md`. This branch contains the regenerated artifacts. Individual contribution statements and teammate coordination remain the team's responsibility.
+
+## Original handoff (historical record)
+
 Status: 21 November 2026. Full retraining is deliberately left to the team.
 
 ## What is complete

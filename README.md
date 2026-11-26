@@ -6,7 +6,7 @@ This project studies next-24-hour PM2.5 forecasting at CPCB stations and high-po
 * Viva guide: [`reports/VIVA_GUIDE.md`](reports/VIVA_GUIDE.md)
 * Every results table, auto-generated: [`reports/RESULTS_TABLES.md`](reports/RESULTS_TABLES.md)
 
-> **Handoff status (21 November 2026):** causal cleaning and feature fixes are implemented, and all three processed datasets have been rebuilt. The checked-in models, predictions, figures and benchmark reports are still from the original pipeline and must not be presented as corrected results. The app intentionally shows a retraining notice until new models are produced. Follow [`HANDOFF.md`](HANDOFF.md) for the remaining commands.
+> **Completed training (22 November 2026):** full retraining, imputation selection, EDA, all three analyses, and the narrative/results reports are complete. All **38 tests passed with no skips**, including real forecast and Streamlit control checks (`outputs/forecast-tests.xml`). Training run: `2026-11-21T22:49:45.822958+00:00`. This branch contains the regenerated artifacts. After installing dependencies and running `git lfs pull`, open the demo with `Open-forecast.cmd`; this loads saved models without retraining.
 
 ## 1. Task definition
 
@@ -63,7 +63,7 @@ python -m pytest -q tests             # leakage, model serialization, and app te
 streamlit run app/streamlit_app.py    # demo UI
 ```
 
-Most of the runtime is the single-threaded scikit-learn Gradient Boosting and AdaBoost fits. Full retraining and the three analyses remain for the team. Opening the app after training only loads saved models; it does not train again. `models/meta.json` will record package versions and source/data hashes. PCA variants use parameters selected without PCA as a paired comparison, not independent tuning. Direct classifiers inherit the corresponding regression parameters except for XGBoost early stopping; this is not an exhaustive classifier search.
+Most of the runtime is the single-threaded scikit-learn Gradient Boosting and AdaBoost fits. The local corrected run is complete. Opening the app only loads saved models; it does not train again. `models/meta.json` records package versions and source/data hashes. PCA variants use parameters selected without PCA as a paired comparison, not independent tuning. Direct classifiers inherit the corresponding regression parameters except for XGBoost early stopping; this is not an exhaustive classifier search.
 
 ## 4. Repository layout
 

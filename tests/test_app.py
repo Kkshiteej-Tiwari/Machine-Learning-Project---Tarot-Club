@@ -39,6 +39,25 @@ def test_streamlit_app_renders_prediction(trained_models):
     assert "µg/m³" in val
     assert len(at.dataframe) >= 1
 
+    # Exercise the real controls a presenter will use during a replay.
+    import pandas as pd
+    at.checkbox[0].check().run()
+    assert not at.exception, at.exception
+    comparison = at.dataframe[0].value
+    assert len(comparison[comparison.model.str.endswith(" (PCA)")]) == 5
+    for cohort, filename in [
+        ("Known stations", "regression_test_known_stations.csv"),
+        ("New stations", "regression_test_new_stations.csv"),
+    ]:
+        selector = next(control for control in at.selectbox if control.label == "Evaluation stations")
+        selector.select(cohort).run()
+        assert not at.exception, at.exception
+        expected = pd.read_csv(C.TAB / filename).round(2)
+        displayed = [item.value for item in at.dataframe if "stations" in item.value.columns]
+        assert len(displayed) == 1
+        pd.testing.assert_frame_equal(displayed[0].reset_index(drop=True), expected, check_dtype=False)
+    assert any(control.label == "Issue hour" for control in at.radio)
+
 
 def test_streamlit_explains_pending_retraining(monkeypatch):
     from streamlit.testing.v1 import AppTest
