@@ -37,72 +37,6 @@ def section(title, path, cols=None, query=None, fmt=2, note=""):
     return f"\n## {title}\n\nSource: `outputs/tables/{path}`. {note}\n\n{md(df, fmt)}\n"
 
 
-def update_discussion(meta):
-    """Build both narrative result sections from the verified run's tables."""
-    def table(name):
-        return pd.read_csv(C.TAB / f"{name}.csv")
-
-    models = list(meta["best_params"])
-    val = table("regression_val").set_index("model")
-    model = val.loc[models, "RMSE"].idxmin()
-    test = table("regression_test").set_index("model")
-    score = test.loc[model]
-    persistence = test.loc["Persistence (last 24h mean)"]
-    ensemble = test.loc["Median of 5 models"]
-    selection = (f"{model} had the lowest validation RMSE among the five original-feature "
-                 f"regressors ({val.loc[model, 'RMSE']:.2f} µg/m³). On historical test issues its "
-                 f"MAE was {score.MAE:.2f}, compared with {persistence.MAE:.2f} for persistence. "
-                 f"Its RMSE was {score.RMSE:.2f} µg/m³ and R² was {score.R2:.3f}.")
-    severe = (f"For the highest 5% of observed test targets, {model} had MAE "
-              f"{score.MAE_top5pct:.2f} µg/m³ and signed bias {score.Bias_top5pct:+.2f} µg/m³ "
-              "(forecast minus observed).")
-    disc = [selection, severe, f"The UI's fixed median of five had MAE {ensemble.MAE:.2f} µg/m³."]
-    for cohort in ("known", "new"):
-        row = table(f"regression_test_{cohort}_stations").set_index("model").loc[model]
-        disc.append(f"At {int(row.stations)} {cohort} stations, {model} recorded "
-                    f"MAE {row.MAE:.2f} µg/m³ across {int(row.rows):,} issues.")
-    pca = table("ablation_pca_effect")
-    improved = (pca.MAE_PCA < pca.MAE_noPCA).sum()
-    disc.append(f"PCA retained {meta['pca_k95_full']} components at the 95% variance target. "
-                f"Test MAE fell for {improved} of the {len(pca)} paired models.")
-    alerts = table("classification_test")
-    alerts = alerts[(alerts.threshold_rule == "val-F1-optimal") &
-                    (alerts.model.isin([f"{model} regressor > threshold", f"{model} classifier (direct)"]))]
-    disc.append(md(alerts[["model", "threshold", "precision", "recall", "F1", "PR_AUC"]], 3) +
-                "\n\nThresholds were selected on validation. PR_AUC here denotes average precision.")
-    abl = table("ablation_test")
-    removed = abl[(abl.model == model) & abl.config.str.startswith(("− ", "- "))]
-    if removed.empty:
-        raise ValueError(f"No feature-removal ablations found for {model}")
-    worst = removed.loc[removed.MAE.idxmax()]
-    full_mae = abl.loc[(abl.model == model) & (abl.config == "Full feature set"), "MAE"].item()
-    disc.append(f"For {model}, the highest MAE among group-removal fits came from "
-                f"removing {worst.config[2:]} (change {worst.MAE-full_mae:+.2f} µg/m³).")
-    disc.append("Ablations use the same fitting rows across feature configurations within each model. "
-                "AdaBoost.R2 and Gradient Boosting use a fixed 50% subsample of train plus validation; "
-                "the other three models use all fitting rows. Ablation changes are relative to each "
-                "model's corresponding full-feature ablation fit.")
-    importance = table("grouped_permutation_importance_test")
-    group = importance[importance.model == model].nlargest(1, "ΔMAE_mean").iloc[0]
-    disc.append(f"For the same model, jointly shuffling {group['group']} produced the largest "
-                f"mean permutation change in MAE ({group['ΔMAE_mean']:+.2f} µg/m³). "
-                "The ablation refits the model, while shuffling keeps it fixed.")
-    efficiency = table("efficiency").set_index("model").loc[model]
-    disc.append(f"The final {model} regression fit took {efficiency.train_s:.1f} seconds "
-                f"on the recorded training machine. Batched prediction took "
-                f"{efficiency.predict_s_per_1000_rows:.3f} seconds per 1,000 rows.")
-    marker = "<!-- corrected-results -->"
-    for filename, discussion in [("REPORT.md", disc), ("VIVA_GUIDE.md", [selection, severe, disc[2]])]:
-        path = OUT / filename
-        prefix, sep, _ = path.read_text(encoding="utf-8").partition(marker)
-        if not sep:
-            raise ValueError(f"Missing results section in {path}")
-        run = meta["provenance"]["created_at_utc"]
-        path.write_text(prefix + marker + "\n## Corrected run findings\n\n" +
-                        "\n\n".join(discussion) +
-                        f"\n\nTraining run {run}. [Full results](RESULTS_TABLES.md)\n", encoding="utf-8")
-
-
 def main():
     s = json.loads((C.TAB / "dataset_summary.json").read_text())
     meta = read_model_metadata()
@@ -154,7 +88,6 @@ def main():
         section("Grouped permutation importance (test)", "grouped_permutation_importance_test.csv"),
     ]
     (OUT / "RESULTS_TABLES.md").write_text("\n".join(parts), encoding="utf-8")
-    update_discussion(meta)
     print("wrote reports for", meta["provenance"]["created_at_utc"])
 
 
