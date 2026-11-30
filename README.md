@@ -59,6 +59,7 @@ python src/eda.py                # EDA figures, missingness, leakage audit
 python src/train.py              # tuning, final fit, test scores (about 1–2 h)
 python src/analysis.py           # ablation, error analysis, interpretability (about 1 h)
 python src/make_report.py        # regenerates reports/RESULTS_TABLES.md
+# Report PDF: open reports/report_source.html in Chrome/Edge and print to PDF (A4, no headers/footers)
 python -m pytest -q tests        # unit tests
 ```
 
@@ -99,7 +100,7 @@ src/                     pipeline code
 models/                  saved pipelines and meta.json (versions, hashes)
 outputs/figures/         figures used in the report
 outputs/tables/          every result as CSV/JSON
-reports/6_Tarot-Club.pdf project report
+reports/6_Tarot-Club.pdf project report (source: reports/report_source.html)
 reports/RESULTS_TABLES.md  all generated result tables (auto-generated, do not edit by hand)
 tests/                   pytest suite
 ```

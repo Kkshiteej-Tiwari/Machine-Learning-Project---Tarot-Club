@@ -8,3 +8,6 @@ __pycache__/
 outputs/local-demo*.log
 outputs/preflight-tests.xml
 models/training_in_progress.json
+
+# Local course material (not part of the submission repo)
+problem statement/
