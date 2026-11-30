@@ -21,10 +21,12 @@ Test period: 1 Jul 2019 – 1 Jul 2020 (123,876 forecasts, 107 stations).
 | **XGBoost** | **14.67** | 27.58 | 0.84 |
 
 - XGBoost, Random Forest and Gradient Boosting are close; XGBoost also trains fastest (9 s).
-- PCA made all five models worse.
+- PCA increased overall test MAE for all five models (it shortened training for most and slightly improved some top-5% error metrics).
 - Recent PM2.5 history drives the forecasts. Weather, calendar and neighbouring stations add little.
-- All models under-predict severe episodes by roughly 70–80 µg/m³.
-- Alert detection (> 90 µg/m³): F1 ≈ 0.86 for XGBoost.
+- All models under-predict severe episodes by roughly 70–80 µg/m³. On the top 5% of cases Random Forest, Gradient Boosting and
+  XGBoost still have lower MAE than persistence, but a much stronger negative bias.
+- Alert detection (> 90 µg/m³): F1 0.86 both for thresholded XGBoost regression and for the direct XGBoost classifier; the
+  direct classifier has higher recall (0.90 vs 0.85), the thresholded regression higher precision (0.87 vs 0.82).
 
 ## Getting started
 
@@ -123,7 +125,8 @@ Model efficiency (`outputs/tables/efficiency.csv`) and visualisations of data an
 
 ## Limitations
 
-- ERA5 reanalysis stands in for weather that would be known at issue time, so this is a retrospective study, not a live forecasting system.
+- ERA5 is a delayed reanalysis used retrospectively. Only values stamped before the issue time are used, but historical timestamps do
+  not prove they would have been available in real time, so this is a retrospective study, not a live forecasting system.
 - Weather is matched at city level because the dataset has no station coordinates.
 - Consecutive forecasts overlap by 18 hours, so errors are correlated. Results are from a single run, without confidence intervals.
 - The test period is cleaner than validation (it includes the 2020 COVID lockdown) and had been inspected in an earlier version of the project, so it is not a perfectly untouched holdout.
