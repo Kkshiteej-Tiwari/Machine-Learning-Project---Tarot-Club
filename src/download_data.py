@@ -14,6 +14,7 @@ Usage:  python src/download_data.py
 import json
 import shutil
 import time
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -24,48 +25,50 @@ KAGGLE_REF = "rohanrao/air-quality-data-in-india"
 CPCB_FILES = ["station_hour.csv", "station_day.csv", "stations.csv", "city_day.csv", "city_hour.csv"]
 WX_URL = "https://archive-api.open-meteo.com/v1/archive"
 WX_START, WX_END = "2014-12-01", "2020-07-02"
+MAX_RETRIES = 5
 
 
 def download_cpcb():
+    """Copy the CPCB CSV files from the Kaggle dataset into data/raw (skipped if already present)."""
     if all((C.RAW_CPCB / f).exists() for f in CPCB_FILES):
         print("CPCB files already present")
         return
     import kagglehub
-    path = kagglehub.dataset_download(KAGGLE_REF)
-    from pathlib import Path
-    for f in CPCB_FILES:
-        src = Path(path) / f
-        shutil.copy2(src, C.RAW_CPCB / f)
-        print("copied", f, src.stat().st_size, "bytes")
+    dataset_dir = Path(kagglehub.dataset_download(KAGGLE_REF))
+    for file_name in CPCB_FILES:
+        src = dataset_dir / file_name
+        shutil.copy2(src, C.RAW_CPCB / file_name)
+        print("copied", file_name, src.stat().st_size, "bytes")
 
 
 def download_weather():
-    meta = {}
+    """Fetch hourly ERA5 weather per city from Open-Meteo and record the matched grid cells."""
+    grid_info = {}
     for city, (lat, lon) in C.CITY_COORDS.items():
         out = C.RAW_WX / f"{city}.csv"
         if out.exists():
             continue
         params = {"latitude": lat, "longitude": lon, "start_date": WX_START, "end_date": WX_END,
                   "hourly": ",".join(C.WX_VARS), "timezone": C.TIMEZONE, "models": "era5"}
-        for attempt in range(5):
-            r = requests.get(WX_URL, params=params, timeout=120)
-            if r.status_code == 200:
+        for attempt in range(MAX_RETRIES):
+            response = requests.get(WX_URL, params=params, timeout=120)
+            if response.status_code == 200:
                 break
-            print(city, "HTTP", r.status_code, "retrying")
+            print(city, "HTTP", response.status_code, "retrying")
             time.sleep(20 * (attempt + 1))
-        r.raise_for_status()
-        js = r.json()
-        df = pd.DataFrame(js["hourly"])
+        response.raise_for_status()
+        payload = response.json()
+        df = pd.DataFrame(payload["hourly"])
         df.to_csv(out, index=False)
-        meta[city] = {"request_lat": lat, "request_lon": lon, "grid_lat": js["latitude"],
-                      "grid_lon": js["longitude"], "grid_elevation_m": js.get("elevation"),
-                      "rows": len(df), "units": js["hourly_units"]}
-        print(f"{city}: {len(df)} hourly rows, grid cell ({js['latitude']}, {js['longitude']})")
+        grid_info[city] = {"request_lat": lat, "request_lon": lon, "grid_lat": payload["latitude"],
+                           "grid_lon": payload["longitude"], "grid_elevation_m": payload.get("elevation"),
+                           "rows": len(df), "units": payload["hourly_units"]}
+        print(f"{city}: {len(df)} hourly rows, grid cell ({payload['latitude']}, {payload['longitude']})")
         time.sleep(1.5)
-    mfile = C.RAW_WX / "_grid_cells.json"
-    old = json.loads(mfile.read_text()) if mfile.exists() else {}
-    old.update(meta)
-    mfile.write_text(json.dumps(old, indent=1))
+    grid_file = C.RAW_WX / "_grid_cells.json"
+    existing = json.loads(grid_file.read_text()) if grid_file.exists() else {}
+    existing.update(grid_info)
+    grid_file.write_text(json.dumps(existing, indent=1))
 
 
 if __name__ == "__main__":
