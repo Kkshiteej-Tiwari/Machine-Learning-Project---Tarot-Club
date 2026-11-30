@@ -5,7 +5,7 @@ the **mean PM2.5 over the next 24 hours** (regression) and whether it will **exc
 Decision Tree, Random Forest, AdaBoost.R2, Gradient Boosting and XGBoost are benchmarked, each with and without PCA,
 against simple baselines. A Streamlit app lets you replay forecasts for any station and date.
 
-📄 **Full write-up: [`reports/REPORT.pdf`](reports/REPORT.pdf)**
+📄 **Full write-up: [`reports/6_Tarot-Club.pdf`](reports/6_Tarot-Club.pdf)**
 
 ## Results at a glance
 
@@ -99,7 +99,7 @@ src/                     pipeline code
 models/                  saved pipelines and meta.json (versions, hashes)
 outputs/figures/         figures used in the report
 outputs/tables/          every result as CSV/JSON
-reports/REPORT.pdf       project report
+reports/6_Tarot-Club.pdf project report
 reports/RESULTS_TABLES.md  all generated result tables (auto-generated, do not edit by hand)
 tests/                   pytest suite
 ```
