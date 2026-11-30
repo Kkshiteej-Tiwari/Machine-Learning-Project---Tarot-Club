@@ -17,6 +17,7 @@ ACCENT = "#e34948"   # used only for threshold/reference lines
 
 
 def apply():
+    """Apply the shared project style to matplotlib's global rcParams."""
     plt.rcParams.update({
         "figure.dpi": 110, "savefig.dpi": 140, "savefig.bbox": "tight",
         "figure.facecolor": "#fcfcfb", "axes.facecolor": "#fcfcfb",
@@ -31,5 +32,9 @@ def apply():
 
 
 def color(name):
-    base = name.replace("_PCA", "").replace(" (PCA)", "")
-    return MODEL_COLORS.get(base, BASELINE_COLOR)
+    """Return the fixed colour for a model; PCA variants share their base model's colour.
+
+    Unknown names (e.g. baselines) fall back to BASELINE_COLOR.
+    """
+    base_name = name.replace("_PCA", "").replace(" (PCA)", "")
+    return MODEL_COLORS.get(base_name, BASELINE_COLOR)
