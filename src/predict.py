@@ -20,6 +20,7 @@ BAND_EDGES = [(lo, hi, name) for lo, hi, name in C.PM25_BANDS]
 
 
 def pm25_band(v):
+    """Map a PM2.5 concentration (µg/m³) to its CPCB band name; NaN/None gives "n/a"."""
     if v is None or np.isnan(v):
         return "n/a"
     for lo, hi, name in BAND_EDGES:
@@ -93,15 +94,20 @@ def station_feature_frame(station_id):
 
 
 def split_of(issue_time):
-    t = pd.Timestamp(issue_time)
-    end = t + pd.Timedelta(hours=23)
-    if end <= pd.Timestamp(C.TRAIN_END) + pd.Timedelta(hours=23):
+    """Name the data split whose whole 24 h target window contains ``issue_time``."""
+    window = pd.Timedelta(hours=23)
+    start = pd.Timestamp(issue_time)
+    end = start + window
+    train_end = pd.Timestamp(C.TRAIN_END) + window
+    val_end = pd.Timestamp(C.VAL_END) + window
+    test_end = pd.Timestamp(C.TEST_END) + window
+    if end <= train_end:
         return "train"
-    if t > pd.Timestamp(C.TRAIN_END) + pd.Timedelta(hours=23) and end <= pd.Timestamp(C.VAL_END) + pd.Timedelta(hours=23):
+    if start > train_end and end <= val_end:
         return "validation"
-    if t > pd.Timestamp(C.VAL_END) + pd.Timedelta(hours=23) and end <= pd.Timestamp(C.TEST_END) + pd.Timedelta(hours=23):
+    if start > val_end and end <= test_end:
         return "test"
-    if end > pd.Timestamp(C.TEST_END) + pd.Timedelta(hours=23):
+    if end > test_end:
         return "outside evaluation"
     return "split boundary"
 
@@ -150,6 +156,7 @@ def forecast(station_id, issue_time, include_pca=False):
 
 
 def recent_observations(station_id, issue_time, hours_before=168, hours_after=24):
+    """Hourly pollutant readings around an issue time, labelled as known vs. verification-only."""
     h = station_hourly(station_id)
     t = pd.Timestamp(issue_time)
     grid = pd.date_range(t - pd.Timedelta(hours=hours_before), t + pd.Timedelta(hours=hours_after - 1), freq="h")

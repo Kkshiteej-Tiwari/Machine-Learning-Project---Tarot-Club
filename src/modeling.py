@@ -1,6 +1,6 @@
 """Shared modelling utilities: data loading, train-only climatology, model zoo, metrics."""
-import time
 import io
+import time
 
 import joblib
 import numpy as np
@@ -32,6 +32,7 @@ LECTURE_REF = {
 
 # ------------------------------------------------------------------------------------------
 def load_table(strategy="ffill"):
+    """Load the processed model table for an imputation strategy and add a ``month`` column."""
     df = pd.read_parquet(C.PROCESSED / f"model_table_{strategy}.parquet")
     df["month"] = df["issue_time"].dt.month
     return df
@@ -47,6 +48,7 @@ def fit_climatology(fit_df: pd.DataFrame, min_n=30):
 
 
 def apply_climatology(df: pd.DataFrame, clim) -> pd.Series:
+    """Look up the fitted climatology for each row (station -> city -> network month fallback)."""
     k_st = pd.MultiIndex.from_arrays([df["StationId"], df["month"]])
     k_ci = pd.MultiIndex.from_arrays([df["City"], df["month"]])
     v = pd.Series(clim["station"].reindex(k_st).values, index=df.index)
@@ -71,6 +73,7 @@ def prepare_phase(df, phase):
 
 # ------------------------------------------------------------------------------------------
 def make_regressor(name, params):
+    """Build the named regressor with tuned ``params`` plus the project's fixed settings."""
     p = dict(params)
     if name == "DecisionTree":
         return DecisionTreeRegressor(random_state=C.SEED, **p)
@@ -90,6 +93,7 @@ def make_regressor(name, params):
 
 
 def make_classifier(name, params):
+    """Classification counterpart of make_regressor, reusing the regression hyper-parameters."""
     p = dict(params)
     if name == "DecisionTree":
         return DecisionTreeClassifier(random_state=C.SEED, **p)
@@ -111,6 +115,7 @@ def make_classifier(name, params):
 
 
 def make_pipeline(estimator, pca=False):
+    """Median-impute -> standardise -> (optional PCA keeping 95% variance) -> estimator."""
     steps = [("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]
     if pca:
         steps.append(("pca", PCA(n_components=0.95, svd_solver="full", random_state=C.SEED)))
@@ -119,12 +124,14 @@ def make_pipeline(estimator, pca=False):
 
 
 def timed_fit(pipe, X, y, **fit_kw):
+    """Fit ``pipe`` in place and return the wall-clock training time in seconds."""
     t0 = time.perf_counter()
     pipe.fit(X, y, **fit_kw)
     return time.perf_counter() - t0
 
 
 def model_size_mb(obj):
+    """Size in MB of ``obj`` when serialised with joblib (compress=3)."""
     buf = io.BytesIO()
     joblib.dump(obj, buf, compress=3)
     return buf.tell() / 1e6
@@ -158,5 +165,6 @@ def classification_metrics(y_true, score, threshold):
 
 
 def best_f1_threshold(y_true, score, grid):
+    """Return the threshold in ``grid`` that maximises F1 on the given labels."""
     best = max(grid, key=lambda t: f1_score(y_true, (score > t).astype(int), zero_division=0))
     return float(best)
